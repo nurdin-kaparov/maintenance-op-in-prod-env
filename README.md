@@ -1,6 +1,6 @@
 # Maintenance Operations in Production Environments
 
-A platform-neutral agent skill for creating and safely running bounded, operator-approved maintenance operations in a production environment. It covers record-specific repairs and compatibility work that cannot be applied safely as broad, routine system changes.
+A platform-neutral skill for developers using agentic coding applications and the agents themselves. It guides them to build and test bounded maintenance operations in Development, then hand off Production review and execution to an authorized administrator.
 
 ## Install
 
