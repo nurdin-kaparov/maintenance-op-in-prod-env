@@ -1,13 +1,33 @@
 ---
 name: maintenance-op-in-prod-env
-description: Designs, reviews, runs, and diagnoses controlled Production data-repair and format-compatibility operations created in Development and explicitly executed in Production.
+description: "Guides developers using agentic coding tools and the coding agents themselves to design, test, and hand off bounded Production maintenance operations for existing records or files that normal Development workflows cannot safely reproduce."
 ---
 
 # Maintenance Operations in Production Environments
 
-This skill is principally about running reviewed code in Production—not authoring or editing code directly there. It covers one-time Production data repairs and controlled compatibility work, such as mapping an existing file or data shape into a structure already supported by Production. Targets may be a record, source file, or strictly bounded cohort; they must never be an unbounded database or file sweep. Create, register, and test the operation in the Development codebase; deploy that reviewed code; then let an authorized administrator preview and explicitly run it against the Production environment. Republishing makes the operation available there; it does not change data or run the operation.
+This skill is for developers using agentic coding applications and the AI coding agents that assist them. Use it when an agent is asked to assess, design, implement, review, or guide a bounded maintenance operation for existing Production records or files—especially when Development cannot reproduce the live record history or a file-format gap in the deployed Production algorithm. Examples include Replit Agent, Cursor, Claude Code, GitHub Copilot coding agent, and similar tools; the workflow is platform-neutral.
+
+This skill is principally about preparing reviewed code for an authorized Production run—not authoring or editing code directly in Production. It covers one-time Production data repairs and controlled compatibility work, such as mapping an existing file or data shape into a structure already supported by Production. Targets may be a record, source file, or strictly bounded cohort; they must never be an unbounded database or file sweep. Create, register, and test the operation in the Development codebase; deploy that reviewed code; then let an authorized administrator preview and explicitly run it against the Production environment. Republishing makes the operation available there; it does not change data or run the operation.
 
 The guidance is platform-neutral: production may be called “live” or another name, and projects differ in how they deploy code, separate data, and authorize operators. Discover the target project's actual controls before acting.
+
+## Why agentic coding developers use this skill
+
+Agentic coding applications usually work from a checked-out codebase, Development services, and available test fixtures. Those inputs may not contain Production's live records or history, and the deployed Production algorithm may not yet handle a format found in an existing file. Editing a Development fixture cannot repair a live record; changing the normal application path may affect every future record; and copying private Production data into an agent's workspace is not a safe substitute.
+
+This skill gives the developer and coding agent a controlled path through that gap: determine whether the issue belongs in normal code, a schema migration, or a bounded maintenance operation; create and test the operation in Development; then let the Production service generate a read-only preview from its own data for an authorized administrator. The agent can prepare the implementation and explain its limits without needing raw Production rows, credentials, or a direct database console.
+
+## Role of the coding agent
+
+When this skill applies, the agent should:
+
+1. Inspect the target project's actual environment boundaries, operation catalog, access controls, schema, and existing repair conventions before proposing code.
+2. Decide whether the problem is a reusable application defect, a bounded repair to existing data/files, or a schema change that needs the normal migration path.
+3. Implement a versioned, narrowly scoped operation in Development with a read-only preview, explicit eligibility checks, tests, and safe failure handling.
+4. State which Production-only assumptions could not be reproduced locally, and ensure the Production preview validates those assumptions against current records without copying private data into Development or the agent prompt.
+5. Prepare a handoff that identifies the operation/version, intended scope, evidence, tests run and not run, expected before/after result, and verification/recovery plan.
+
+The agent may author code, run Development tests, and help interpret a sanitized result. It must not infer permission from a user request to edit code, passing tests, deployment, or its own recommendation. Only an authorized human operator can approve the Production preview and explicitly run the operation through the protected interface.
 
 ## Decide whether a maintenance operation is appropriate
 
@@ -28,21 +48,24 @@ Use this pattern when a Production-specific code action is needed for existing d
 
 Do not run Production DDL through this pattern. Schema changes belong to the project's approved migration and release process.
 
-## Lifecycle: create in Development, run in Production
+## Agent workflow: create in Development, hand off Production execution
 
 1. **Define the record-level change.** Identify the target table or record type, stable record IDs or strict eligibility rule, current version/state, and exact columns allowed to change. Set a maximum scope and a stop condition; do not use an open-ended query that could silently grow.
 2. **Create and register the operation in Development.** Add the reviewed operation to the version-controlled application code and its authorized operator catalog. Include a side-effect-free preview, server-side access checks, environment binding, a versioned handler, and a durable execution result. Do not paste ad hoc SQL or edit production files directly.
 3. **Test before release.** In Development, test the handler and preview with representative synthetic or sanitized fixtures, including stale records, ineligible rows, concurrency, duplicate requests, and failure recovery. If the exact Production condition cannot be reproduced, encode it as an explicit runtime eligibility check and make the Production preview show the exact current records and proposed values.
 4. **Deploy the reviewed code.** Use the project's normal release or Publish flow to put the same reviewed operation version in the Production service. Deployment registers/enables the action; it must not trigger the record update automatically.
-5. **Preview against Production.** An authorized operator opens the Production Maintenance Operations UI or approved command. The server verifies it is connected to the Production database, then reads the actual target rows without writing. The preview shows stable IDs, before/after values, total count, unchanged fields, and remaining human approvals.
-6. **Confirm and execute explicitly.** Require a clear Production target confirmation. Re-read eligibility at execution time, refuse if the reviewed scope drifted, and update only approved rows and columns using the project's transaction, lock, and idempotency controls.
-7. **Verify the production result.** Check the durable run history and the exact affected records. If the request times out or the outcome is uncertain, inspect history and Production data before any retry.
+5. **Hand off to the operator.** Summarize the intended scope, operation version, Development tests, unverified Production assumptions, preview expectations, and recovery checks. Keep credentials and private record contents out of the handoff. Stop before execution; do not ask the agent to inspect or mutate Production through an unrestricted console.
+6. **Preview against Production.** An authorized operator opens the Production Maintenance Operations UI or approved command. The Production service reads actual target rows without writing and displays stable IDs, before/after values, total count, unchanged fields, and remaining human approvals.
+7. **Confirm and execute explicitly.** The authorized operator reviews the preview and confirms the Production target. The server re-reads eligibility, refuses if the reviewed scope drifted, and updates only approved rows and columns using the project's transaction, lock, and idempotency controls.
+8. **Verify the Production result.** The operator checks durable run history and the exact affected records. If the request times out or the outcome is uncertain, inspect history and Production data before any retry. The agent may help diagnose a sanitized result but must not retry an uncertain run.
 
 ## Separate code authoring from Production execution
 
-A human developer or coding agent can inspect the schema, write the predefined operation, add tests, and prepare the preview in Development. The authorized administrator does not need to write SQL, understand database connection strings, or operate a database console. After the reviewed code is deployed, the administrator uses the protected module to inspect the target, read the before/after preview, confirm Production, and verify the result in history.
+A human developer can use an agentic coding application to inspect the schema, write the predefined operation, add tests, and prepare the preview in Development. The authorized administrator does not need to write SQL, understand database connection strings, or operate a database console. After the reviewed code is deployed, the administrator uses the protected module to inspect the target, read the before/after preview, confirm Production, and verify the result in history.
 
-The code author and the Production operator have different responsibilities: the developer or agent prepares and explains the change; the administrator decides whether the preview matches the approved request and explicitly runs it. An agent must not treat code generation, a passing test, or publishing as permission to change Production data. Do not ask a nontechnical user to paste generated SQL or scripts into a Production console. If a project has no protected module, use a reviewed, access-controlled runbook operated by a trained administrator as a temporary fallback; do not lower the safety checks.
+The developer/agent and Production operator have different responsibilities: the agent prepares and explains the change; the administrator decides whether the preview matches the approved request and explicitly runs it. An agent must not treat code generation, a passing test, or publishing as permission to change Production data. Do not ask a nontechnical user to paste generated SQL or scripts into a Production console. If a project has no protected module, use a reviewed, access-controlled runbook operated by a trained administrator as a temporary fallback; do not lower the safety checks.
+
+The agent handoff should distinguish tests completed in Development from checks that only the Production preview can establish. Share only the minimum sanitized evidence needed for review; the Production service should read and display private target values for the authorized operator rather than exporting them into the agent's context.
 
 ## Why this avoids unnecessary system-wide changes
 
